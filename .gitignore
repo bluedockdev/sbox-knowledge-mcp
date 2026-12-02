@@ -9,3 +9,8 @@ pipeline/SboxKnowledgePipeline/obj/
 *.nupkg
 **/ms-playwright/
 repos/
+.knowledge-cache/
+dist-candidate/
+knowledge.local.json
+pipeline/InstalledApi/bin/
+pipeline/InstalledApi/obj/

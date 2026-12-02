@@ -1,6 +1,8 @@
 # sbox-knowledge-mcp
 
-An MCP server that gives your AI coding agent instant, accurate knowledge of the **s&box** engine. It indexes the full s&box C# API schema (types, methods, properties, attributes, XML docs), Facepunch's `sbox-docs` documentation, and example projects — and serves them on demand over **STDIO**.
+This MCP server answers s&box API questions over **STDIO**. It indexes the selected local engine's managed metadata and XML documentation, then synchronizes Facepunch's schema, documentation, managed source, and configured examples independently. Installed signatures take precedence when an online source differs. Start with `knowledge_status`, then use `lookup_api` for exact signatures and `api_availability` for sandbox evidence.
+
+See the [maintenance guide](docs/maintenance.md) for engine selection, offline use, verification, and rollback of a shared installation.
 
 ---
 
@@ -38,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
    - Clones example repos and `sbox-docs`, then builds the documentation search index. GitHub `/tree/<branch>/<subpath>` URLs (such as `sbox-public/tree/master/game/addons/sandbox`) use sparse-checkout to download only the target folder, and private or deleted repos are automatically skipped and removed without prompting for GitHub sign-in.
 4. **Compiles the STDIO server** (`dist/server-stdio.js`) and **prints a ready-to-paste MCP config** with your exact file path.
 
-> **Tip:** If you run `npm run build` or `npm run setup` on Windows and dependencies or tools are missing, it will automatically launch `setup.ps1` for you.
+The runtime also refreshes the shared cache in the background. Use a current Node.js LTS (22.13 or later) and the .NET 10 SDK to build the metadata tools. The legacy setup commands remain available for the upstream online indexes and platform scraper.
 
 <details>
 <summary>Optional setup flags</summary>

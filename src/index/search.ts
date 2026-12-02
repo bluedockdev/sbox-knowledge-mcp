@@ -1,11 +1,9 @@
 import lunr from "lunr";
-import { pipeline, env } from "@huggingface/transformers";
 import type { ApiIndex, TypeIndexEntry } from "./schema.js";
 import { loadIndex } from "./loader.js";
 
-env.allowRemoteModels = true;
-
 let lunrIdx: lunr.Index | null = null;
+let indexedApi: ApiIndex | undefined;
 let embedder: any = null;
 
 function buildLunrIndex(index: ApiIndex): lunr.Index {
@@ -33,6 +31,8 @@ function buildLunrIndex(index: ApiIndex): lunr.Index {
 async function getEmbedder(): Promise<any> {
   if (!embedder) {
     try {
+      const { pipeline, env } = await import("@huggingface/transformers");
+      env.allowRemoteModels = process.env.SBOX_KNOWLEDGE_OFFLINE !== "1";
       console.error("Downloading/loading embedding model (first use ~80MB)...");
       // Try HuggingFace model name first, fall back to Xenova namespace
       embedder = await pipeline(
@@ -43,6 +43,7 @@ async function getEmbedder(): Promise<any> {
     } catch (err: any) {
       console.error(`HF model failed: ${err.message}, trying Xenova namespace...`);
       try {
+        const { pipeline } = await import("@huggingface/transformers");
         embedder = await pipeline(
           "feature-extraction",
           "Xenova/all-MiniLM-L6-v2"
@@ -59,8 +60,9 @@ async function getEmbedder(): Promise<any> {
 }
 
 function getLunrIndex(index: ApiIndex): lunr.Index {
-  if (!lunrIdx) {
+  if (!lunrIdx || indexedApi !== index) {
     lunrIdx = buildLunrIndex(index);
+    indexedApi = index;
     console.error(`lunr index: ${Object.keys(lunrIdx).length} fields`);
   }
   return lunrIdx;
@@ -107,10 +109,12 @@ export async function search(
   const li = getLunrIndex(index);
   const kind = options?.kind;
   const limit = options?.limit ?? 20;
-  const useSemantic = options?.semantic !== false;
+  const useSemantic = options?.semantic !== false && process.env.SBOX_KNOWLEDGE_OFFLINE !== "1";
 
   // Pass 1: lunr keyword search
-  const lunrResults = li.search(query);
+  let lunrResults: lunr.Index.Result[];
+  try { lunrResults = li.search(query); }
+  catch { lunrResults = li.search(query.replace(/[^\w\s.]/g, " ")); }
 
   const seen = new Set<string>();
   const uniqueResults: { ref: string; score: number }[] = [];
@@ -239,8 +243,9 @@ export async function search(
     typeName: string;
   }[] = [];
 
+  const entries = new Map(index.searchIndex.map(entry => [entry.id, entry]));
   for (const { ref, score } of uniqueResults) {
-    const searchEntry = index.searchIndex.find((s) => s.id === ref);
+    const searchEntry = entries.get(ref);
 
     if (
       searchEntry?.kind === "type" &&

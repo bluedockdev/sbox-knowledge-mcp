@@ -7,11 +7,29 @@ export interface Documentation {
   Return?: string;
   Params?: Record<string, string>;
   Examples?: string[];
+  Xml?: string;
 }
 
 export interface Attribute {
   FullName: string;
   ConstructorArguments?: (string | number | boolean)[];
+  Blob?: string;
+}
+
+export interface GenericParameter {
+  Name: string;
+  Position: number;
+  Flags: string;
+  Constraints: string[];
+  Attributes?: Attribute[];
+}
+
+export interface ApiMetadata {
+  Accessibility?: string;
+  ExternallyVisible?: boolean;
+  Obsolete?: boolean;
+  GenericParameters?: GenericParameter[];
+  MetadataFlags?: number;
 }
 
 export interface Parameter {
@@ -23,7 +41,7 @@ export interface Parameter {
   Default?: string;
 }
 
-export interface ApiMethod {
+export interface ApiMethod extends ApiMetadata {
   FullName: string;
   Name: string;
   ReturnType: string;
@@ -40,7 +58,7 @@ export interface ApiMethod {
   Parameters: Parameter[];
 }
 
-export interface ApiConstructor {
+export interface ApiConstructor extends ApiMetadata {
   FullName: string;
   Name: string;
   IsPublic: boolean;
@@ -50,7 +68,7 @@ export interface ApiConstructor {
   Parameters: Parameter[];
 }
 
-export interface ApiProperty {
+export interface ApiProperty extends ApiMetadata {
   FullName: string;
   Name: string;
   ReturnType: string;
@@ -63,9 +81,11 @@ export interface ApiProperty {
   DocId?: string;
   Documentation?: Documentation;
   Attributes?: Attribute[];
+  Parameters?: Parameter[];
+  Accessors?: Record<string, ApiMethod>;
 }
 
-export interface ApiField {
+export interface ApiField extends ApiMetadata {
   FullName: string;
   Name: string;
   FieldType: string;
@@ -76,9 +96,10 @@ export interface ApiField {
   DocId?: string;
   Documentation?: Documentation;
   Attributes?: Attribute[];
+  Constant?: string;
 }
 
-export interface ApiType {
+export interface ApiType extends ApiMetadata {
   FullName: string;
   Name: string;
   Namespace: string;
@@ -101,6 +122,8 @@ export interface ApiType {
   Constructors: ApiConstructor[];
   Properties: ApiProperty[];
   Fields: ApiField[];
+  Interfaces?: string[];
+  Events?: ApiProperty[];
 }
 
 // Search-optimized index structures

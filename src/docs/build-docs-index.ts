@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "fs";
-import { resolve, join, dirname } from "path";
-import { fileURLToPath } from "url";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "fs";
+import { resolve, join, dirname, relative, sep } from "path";
+import { fileURLToPath, pathToFileURL } from "url";
 import { parse } from "node-html-parser";
 import type { DocEntry, DocSection, DocSource, DocsIndex } from "../index/schema.js";
 
@@ -166,21 +166,21 @@ function splitSections(title: string, body: string): DocSection[] {
 
 function walk(dir: string): string[] {
   const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory() && ![".git", "node_modules"].includes(entry.name)) {
       out.push(...walk(full));
-    } else if (entry.endsWith(".md") || entry.endsWith(".html") || entry.endsWith(".htm")) {
+    } else if (entry.isFile() && /\.(md|html?)$/i.test(entry.name)) {
       out.push(full);
     }
   }
   return out;
 }
 
-function readSources(): DocSource[] {
+export function readSources(): DocSource[] {
   if (!existsSync(sourcesPath)) {
     console.error(`Doc sources config not found: ${sourcesPath}`);
-    process.exit(1);
+    throw new Error(`Missing ${sourcesPath}`);
   }
   const sources: DocSource[] = [];
   for (const raw of readFileSync(sourcesPath, "utf-8").split("\n")) {
@@ -193,18 +193,17 @@ function readSources(): DocSource[] {
   }
   if (sources.length === 0) {
     console.error(`No doc sources configured in ${sourcesPath}`);
-    process.exit(1);
+    throw new Error(`No documentation sources configured`);
   }
   return sources;
 }
 
-function main() {
-  const sources = readSources();
+export function buildDocsIndex(sources: DocSource[], locate = (source: DocSource) => resolve(docsDir, source.name)): DocsIndex {
   const docs: DocEntry[] = [];
   let sectionCount = 0;
 
   for (const source of sources) {
-    const repoDir = resolve(docsDir, source.name);
+    const repoDir = locate(source);
     const root = source.subdir ? resolve(repoDir, source.subdir) : repoDir;
 
     if (!existsSync(root)) {
@@ -212,17 +211,16 @@ function main() {
         `[${source.name}] not found at ${root}. Clone it first:\n` +
           `  git clone --depth 1 ${source.url} docs/${source.name}`
       );
-      process.exit(1);
+      throw new Error(`Missing documentation checkout for ${source.name}`);
     }
 
-    const files = walk(root).filter((f) => !f.includes("node_modules"));
-    console.log(`[${source.name}] indexing ${files.length} files from ${root}`);
+    const files = walk(root);
 
     for (const file of files) {
       const isHtml = /\.html?$/.test(file);
-      const rel = file.replace(root + "\\", "").replace(root + "/", "");
-      const id = `${source.name}/${rel.replace(/\.(md|html?)$/, "").replace(/\\/g, "/")}`;
-      const dirCategory = rel.replace(/\\/g, "/").split("/")[0] ?? "";
+      const rel = relative(root, file).split(sep).join("/");
+      const id = `${source.name}/${rel.replace(/\.(md|html?)$/i, "")}`;
+      const dirCategory = rel.split("/")[0] ?? "";
 
       const raw = readFileSync(file, "utf-8");
 
@@ -256,7 +254,7 @@ function main() {
         title,
         category,
         source: source.name,
-        path: `${source.name}/${rel.replace(/\\/g, "/")}`,
+        path: `${source.name}/${rel}`,
         icon,
         sections,
       });
@@ -265,7 +263,7 @@ function main() {
 
   docs.sort((a, b) => a.id.localeCompare(b.id));
 
-  const index: DocsIndex = {
+  return {
     version: "1.0.0",
     builtAt: new Date().toISOString(),
     sources,
@@ -274,10 +272,10 @@ function main() {
     sectionCount,
   };
 
-  writeFileSync(outputPath, JSON.stringify(index, null, 2));
-  console.log(
-    `Wrote docs index: ${docs.length} docs, ${sectionCount} sections, ${sources.length} source(s) → ${outputPath}`
-  );
 }
 
-main();
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const index = buildDocsIndex(readSources());
+  writeFileSync(outputPath, JSON.stringify(index, null, 2));
+  console.log(`Wrote docs index: ${index.docCount} docs, ${index.sectionCount} sections → ${outputPath}`);
+}
