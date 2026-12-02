@@ -1,155 +1,108 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { existsSync } from "fs";
-import { resolve, dirname } from "path";
-import { fileURLToPath } from "url";
-import { randomUUID } from "crypto";
-import { networkInterfaces } from "os";
-import { createServer, IncomingMessage, ServerResponse } from "http";
-import { createMcpServer, printTools, SERVER_NAME, SERVER_VERSION } from "./server-factory.js";
+import { httpPolicy } from "./http-policy.js";
+import { createMcpServer, SERVER_NAME, SERVER_VERSION } from "./server-factory.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = resolve(__dirname, "..");
-const PORT = parseInt(process.env.PORT || "3099");
-const INDEX_DIR = resolve(ROOT_DIR, "index");
-const hasIndex = existsSync(resolve(INDEX_DIR, "index.json")) &&
-  existsSync(resolve(INDEX_DIR, "types.json"));
-const hasDocs = existsSync(resolve(INDEX_DIR, "docs.json"));
-
-// Each client session gets its own McpServer + transport. This is required
-// because a single McpServer only accepts one `initialize`; opencode and other
-// clients open fresh connections (probes, reconnects) that must each initialize.
 interface Session {
-  id: string;
   server: ReturnType<typeof createMcpServer>;
   transport: StreamableHTTPServerTransport;
+  lastUsed: number;
 }
+
 const sessions = new Map<string, Session>();
+const maxSessions = 128;
+const idleLimit = 30 * 60_000;
+let initializing = 0;
 
-function getLocalIps(): string[] {
-  const ips: string[] = [];
-  const nets = networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name] ?? []) {
-      if (net.family === "IPv4" && !net.internal) {
-        ips.push(net.address);
-      }
-    }
-  }
-  return ips;
+function reject(res: ServerResponse, code: number, message: string): void {
+  res.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" }).end(message);
 }
 
-async function handleRequest(req: IncomingMessage, res: ServerResponse) {
-  const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
-
-  // Route to the existing session if the client sent one.
-  const sessionHeader =
-    typeof req.headers["mcp-session-id"] === "string"
-      ? (req.headers["mcp-session-id"] as string)
-      : undefined;
-
-  let session = sessionHeader ? sessions.get(sessionHeader) : undefined;
-
-  // No session yet — this must be a fresh initialize (or an SSE stream open).
-  // Create a new session with its own transport + server so each client can
-  // run its own `initialize`.
-  if (!session) {
-    const id = randomUUID();
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => id,
-    });
-    const server = createMcpServer();
-    await server.connect(transport);
-    session = { id, server, transport };
-    sessions.set(id, session);
-  }
-
-  const prevOnClose = session.transport.onclose;
-  session.transport.onclose = () => {
-    sessions.delete(session!.id);
-    prevOnClose?.();
-  };
-
-  try {
+async function handleMcp(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const id = req.headers["mcp-session-id"];
+  if (id !== undefined) {
+    const session = typeof id === "string" ? sessions.get(id) : undefined;
+    if (!session) { reject(res, 404, "Unknown MCP session"); return; }
+    session.lastUsed = Date.now();
     await session.transport.handleRequest(req, res);
-  } catch (err: any) {
-    console.error(`Session ${session.id} request error: ${err.message}`);
-    if (!res.headersSent) {
-      res.writeHead(500, { "Content-Type": "text/plain" });
-      res.end(err.message);
-    } else {
-      res.destroy();
-    }
+    return;
+  }
+  if (req.method !== "POST") { reject(res, 400, "Initialize an MCP session first"); return; }
+  if (sessions.size + initializing >= maxSessions) { reject(res, 503, "MCP session capacity reached"); return; }
+
+  initializing++;
+  const server = createMcpServer();
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: randomUUID,
+    onsessioninitialized: sessionId => { sessions.set(sessionId, session); },
+    onsessionclosed: sessionId => { sessions.delete(sessionId); },
+  });
+  const session = { server, transport, lastUsed: Date.now() };
+  try {
+    await server.connect(transport);
+    const priorClose = transport.onclose;
+    transport.onclose = () => {
+      if (transport.sessionId) sessions.delete(transport.sessionId);
+      priorClose?.();
+    };
+    await transport.handleRequest(req, res);
+  } finally {
+    initializing--;
+    if (!transport.sessionId) await server.close();
   }
 }
 
-async function main() {
-  const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const method = req.method ?? "GET";
-    const url = req.url ?? "/";
-    console.error(`${method} ${url} [session: ${req.headers["mcp-session-id"] ?? "-"}]`);
+async function main(): Promise<void> {
+  const policy = httpPolicy(process.env);
+  const port = Number(process.env.PORT || 3099);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Invalid PORT");
 
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id");
-
-    if (method === "OPTIONS") {
-      res.writeHead(204);
-      res.end();
+  const httpServer = createServer(async (req, res) => {
+    const preflight = req.method === "OPTIONS";
+    const refusal = policy.validate(req.headers, preflight);
+    if (refusal) {
+      if (refusal === 401) res.setHeader("WWW-Authenticate", "Bearer");
+      reject(res, refusal, refusal === 401 ? "Authentication required" : "Untrusted Host or Origin");
       return;
     }
+    const path = (req.url ?? "").split("?", 1)[0];
+    if (path !== "/mcp" && path !== "/") { reject(res, 404, "Unknown MCP endpoint"); return; }
+    if (req.headers.origin) {
+      res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID");
+      res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
+    }
+    if (preflight) { res.writeHead(204).end(); return; }
 
-    await handleRequest(req, res);
+    try { await handleMcp(req, res); }
+    catch (error) {
+      console.error(`HTTP MCP request failed: ${(error as Error).message}`);
+      if (res.headersSent) res.destroy();
+      else reject(res, 500, "MCP request failed");
+    }
   });
+  setInterval(() => {
+    const now = Date.now();
+    for (const [id, session] of sessions) {
+      if (now - session.lastUsed <= idleLimit) continue;
+      sessions.delete(id);
+      void session.server.close().catch(error => console.error(`HTTP MCP session close failed: ${error.message}`));
+    }
+  }, 60_000).unref();
 
-  await new Promise<void>((resolve) => httpServer.listen(PORT, "0.0.0.0", resolve));
-
-  const divider = "─".repeat(52);
-  const ips = getLocalIps();
-
-  console.error("");
-  console.error(`  ${divider}`);
-  console.error(`  ${SERVER_NAME}  v${SERVER_VERSION}`);
-  console.error(`  ${divider}`);
-  console.error("");
-  console.error(`  Listening on port ${PORT}`);
-  console.error("");
-  console.error("  Tools:");
-  console.error(printTools());
-  console.error("");
-
-  const missing: string[] = [];
-  if (!hasIndex) missing.push("API index (run 'npm run pipeline')");
-  if (!hasDocs) missing.push("docs index (run 'npm run build-docs')");
-  if (missing.length) {
-    console.error(`  WARNING: Missing: ${missing.join(", ")}`);
-    console.error("");
-  }
-
-  console.error("  Connect via:");
-  console.error(`    http://localhost:${PORT}/mcp`);
-  for (const ip of ips) {
-    console.error(`    http://${ip}:${PORT}/mcp`);
-  }
-  console.error("");
-  console.error("  opencode (.opencode/config.json):");
-  console.error('    "mcpServers": {');
-  console.error('      "sbox-knowledge": {');
-  console.error(`        "url": "http://localhost:${PORT}/mcp"`);
-  console.error("      }");
-  console.error("    }");
-  console.error("");
-  console.error("  Codex (run):");
-  console.error(`    codex mcp add sbox-knowledge -- http://localhost:${PORT}/mcp`);
-  console.error("");
-  console.error("  Codex (~/.codex/config.toml):");
-  console.error("    [mcp_servers.sbox-knowledge]");
-  console.error(`    url = "http://localhost:${PORT}/mcp"`);
-  console.error("");
-  console.error(`  ${divider}`);
-  console.error("");
+  await new Promise<void>((resolve, reject) => {
+    httpServer.once("error", reject);
+    httpServer.listen(port, "127.0.0.1", resolve);
+  });
+  const address = httpServer.address();
+  const boundPort = typeof address === "object" && address ? address.port : port;
+  console.error(`${SERVER_NAME} v${SERVER_VERSION} listening at http://127.0.0.1:${boundPort}/mcp`);
 }
 
-main().catch((err) => {
-  console.error("Failed to start server:", err);
-  process.exit(1);
+main().catch(error => {
+  console.error(`Failed to start HTTP server: ${error.message}`);
+  process.exitCode = 1;
 });

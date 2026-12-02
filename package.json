@@ -6,7 +6,8 @@
   "main": "dist/server-stdio.js",
   "scripts": {
     "build": "node scripts/run-with-fallback.mjs build",
-    "build:raw": "tsc",
+    "build:raw": "npm run build:metadata && tsc",
+    "build:metadata": "node scripts/build-metadata.mjs",
     "start": "node dist/server-stdio.js",
     "start:stdio": "node dist/server-stdio.js",
     "start:http": "node dist/server.js",
@@ -21,7 +22,10 @@
     "setup:skip-repos": "node scripts/run-with-fallback.mjs setup --skip-repos",
     "setup:skip-docs": "node scripts/run-with-fallback.mjs setup --skip-docs",
     "build-docs": "tsx src/docs/build-docs-index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "install:agent-skill": "node scripts/install-agent-skill.mjs",
+    "smoke:api": "node dist/knowledge/smoke.js",
+    "reference": "node dist/reference-server.js",
+    "test": "npm run build:metadata && tsc --outDir dist-candidate && node --test tests/*.test.mjs"
   },
   "repository": {
     "type": "git",

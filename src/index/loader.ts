@@ -2,6 +2,9 @@ import { readFileSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import type { ApiIndex, ApiType, TypeIndexEntry } from "./schema.js";
+import { currentSnapshot, snapshotTypes } from "../knowledge/installed.js";
+import { project } from "../knowledge/projection.js";
+import { onlineApiPath } from "../knowledge/online.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const INDEX_DIR = resolve(__dirname, "../../index");
@@ -9,10 +12,24 @@ const INDEX_DIR = resolve(__dirname, "../../index");
 let cachedIndex: ApiIndex | null = null;
 let cachedTypes: ApiType[] | null = null;
 let cachedTypeDetails: Map<string, ApiType> | null = null;
+let cachedOnlineDir: string | undefined;
+let typeSource: ApiType[] | undefined;
+
+function onlineDir(): string {
+  const dir = onlineApiPath() ?? INDEX_DIR;
+  if (cachedOnlineDir !== dir) {
+    cachedOnlineDir = dir;
+    cachedIndex = cachedTypes = null;
+  }
+  return dir;
+}
 
 export function loadIndex(): ApiIndex {
+  const snapshot = currentSnapshot();
+  if (snapshot && !snapshot.store) return project(snapshot).index;
+  const dir = onlineDir();
   if (cachedIndex) return cachedIndex;
-  const path = resolve(INDEX_DIR, "index.json");
+  const path = resolve(dir, "index.json");
   if (!existsSync(path)) {
     throw new Error(
       `Index not found at ${path}. Run the pipeline first: ` +
@@ -24,8 +41,11 @@ export function loadIndex(): ApiIndex {
 }
 
 export function loadTypes(): ApiType[] {
+  const snapshot = currentSnapshot();
+  if (snapshot) return snapshot.store ? [...snapshotTypes(snapshot)] : project(snapshot).types;
+  const dir = onlineDir();
   if (cachedTypes) return cachedTypes;
-  const path = resolve(INDEX_DIR, "types.json");
+  const path = resolve(dir, "types.json");
   if (!existsSync(path)) {
     throw new Error(
       `Types not found at ${path}. Run the pipeline first.`
@@ -36,11 +56,13 @@ export function loadTypes(): ApiType[] {
 }
 
 export function getTypeDetails(): Map<string, ApiType> {
-  if (cachedTypeDetails) return cachedTypeDetails;
+  const types = loadTypes();
+  if (cachedTypeDetails && typeSource === types) return cachedTypeDetails;
   cachedTypeDetails = new Map();
-  for (const t of loadTypes()) {
-    cachedTypeDetails.set(t.FullName, t);
+  for (const t of types) {
+    if (!cachedTypeDetails.has(t.FullName) || t.ExternallyVisible) cachedTypeDetails.set(t.FullName, t);
   }
+  typeSource = types;
   return cachedTypeDetails;
 }
 

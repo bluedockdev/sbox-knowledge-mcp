@@ -1,20 +1,67 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { resolve, dirname } from "path";
-import { execSync } from "child_process";
 import { fileURLToPath } from "url";
 import { z } from "zod";
 import type { ApiType, ApiMethod, ApiField, TypeIndexEntry } from "../index/schema.js";
 import {
   loadIndex,
-  searchTypes,
-  searchMembers,
   getTypeDetails,
   findByAttribute,
 } from "../index/loader.js";
 import { search } from "../index/search.js";
 import { searchDocs, getDoc } from "../index/docs-search.js";
+import { exec } from "../knowledge/engine.js";
+import { currentSnapshot } from "../knowledge/installed.js";
+import { sourceProvenance } from "../knowledge/online.js";
+import { diffApi, knowledgeStatus, lookupApi, refreshKnowledge, sourceLookup } from "../knowledge/queries.js";
+import { smokeApi } from "../knowledge/smoke.js";
+import { formatSmokeReport } from "../knowledge/reports.js";
+
+const exactType = {
+  fullName: z.string().describe("Fully qualified installed type name or T: XML documentation ID"),
+  member: z.string().optional().describe("Exact XML documentation ID for one overload, or a member name to list its overloads"),
+  assembly: z.string().optional().describe("Assembly name for ambiguous types"),
+  build: z.string().optional().describe("Indexed build digest or unique prefix from knowledge_status"),
+  offset: z.number().int().min(0).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+};
+
+const smokeInput = { fullName: exactType.fullName, member: exactType.member, assembly: exactType.assembly,
+  engines: z.array(z.string()).max(24).optional().describe("Configured installation aliases or detected Steam release/staging names. Omit to check all discovered installations."),
+  format: z.enum(["json", "markdown"]).optional().describe("Use markdown for a shareable report without installation paths or raw errors") };
 
 export const tools = {
+  smoke_api: {
+    description: "Compare one type or member across configured installed s&box versions without starting an editor. Reports differences and missing installations independently.",
+    inputSchema: smokeInput,
+  },
+  knowledge_status: {
+    description: "Report selected and indexed engine builds, staleness, running editor discovery, and independent online source revisions.",
+    inputSchema: { includeBuilds: z.boolean().optional().default(false).describe("List retained builds for lookup and comparison") },
+  },
+  refresh_knowledge: {
+    description: "Manually verify installed fingerprints, refresh online sources, or start both. By default returns while work is in progress.",
+    inputSchema: { scope: z.enum(["installed", "online", "all"]).optional().default("installed"), wait: z.boolean().optional().default(false) },
+  },
+  lookup_api: {
+    description: "Read exact installed metadata, XML documentation and overload IDs for a type or member in a selected or retained build.",
+    inputSchema: exactType,
+  },
+  api_availability: {
+    description: "Report visibility, installed reference context, editor-only status, and evidence for sandbox gameplay access to an exact symbol.",
+    inputSchema: exactType,
+  },
+  get_managed_source: {
+    description: "Read an exact .cs or .razor file from a cached Git revision of Facepunch managed source or a configured example. Returns build correspondence and line numbers.",
+    inputSchema: { path: z.string().optional(), fullName: exactType.fullName.optional(), member: exactType.member,
+      assembly: exactType.assembly, source: z.string().optional(), build: exactType.build,
+      startLine: z.number().int().min(1).optional(), limit: z.number().int().min(1).max(500).optional() },
+  },
+  diff_api: {
+    description: "Compare installed API signatures, removals, and obsolete transitions across retained build digests.",
+    inputSchema: { from: z.string(), to: z.string(), fullName: z.string().optional(), includeInternal: z.boolean().optional(),
+      limit: z.number().int().min(1).max(100).optional() },
+  },
   search_api: {
     description:
       "Search the s&box API for types, methods, and properties. " +
@@ -150,11 +197,21 @@ export async function handleToolCall(
   args: Record<string, unknown>
 ): Promise<string> {
   switch (name) {
+    case "smoke_api": {
+      const { format, ...request } = z.object(smokeInput).parse(args);
+      const report = await smokeApi(request);
+      return format === "markdown" ? formatSmokeReport(report) : JSON.stringify(report, null, 2);
+    }
+    case "knowledge_status": return knowledgeStatus(args.includeBuilds === true);
+    case "refresh_knowledge": return refreshKnowledge((args.scope ?? "installed") as "installed" | "online" | "all", args.wait === true);
+    case "lookup_api": return lookupApi(z.object(exactType).parse(args));
+    case "api_availability": return lookupApi(z.object(exactType).parse(args), true);
+    case "get_managed_source": return sourceLookup(args as Parameters<typeof sourceLookup>[0]);
+    case "diff_api": return diffApi(args as Parameters<typeof diffApi>[0]);
     case "search_api": {
-      const index = loadIndex();
       const query = args.query as string;
       const kind = (args.kind as string) ?? "all";
-      const semantic = args.semantic !== false;
+      const semantic = args.semantic !== false && /\s/.test(query);
       const results: string[] = [];
 
       const { types, members } = await search(query, {
@@ -174,8 +231,7 @@ export async function handleToolCall(
       if (members.length > 0) {
         results.push("## Members\n");
         for (const m of members) {
-          const entry = index.types[m.typeName];
-          const brief = entry?.Summary?.slice(0, 120) ?? "";
+          const brief = m.summary?.slice(0, 120) ?? "";
           results.push(
             `- **${m.id}** (${m.kind})${brief ? ` — ${brief}` : ""}`
           );
@@ -190,9 +246,9 @@ export async function handleToolCall(
     }
 
     case "get_type": {
-      const typeDetails = getTypeDetails();
       const fullName = args.fullName as string;
-      const t = typeDetails.get(fullName);
+      const store = currentSnapshot()?.store;
+      const t = store ? store.preferredType(fullName) : getTypeDetails().get(fullName);
       if (!t) {
         return `Type "${fullName}" not found. Use search_api to find the correct name.`;
       }
@@ -200,16 +256,17 @@ export async function handleToolCall(
     }
 
     case "find_usages": {
-      const typeDetails = getTypeDetails();
+      const store = currentSnapshot()?.store;
+      const typeDetails = store ? undefined : getTypeDetails();
       const fullName = args.fullName as string;
-      const t = typeDetails.get(fullName);
+      const t = store ? store.preferredType(fullName) : typeDetails?.get(fullName);
       if (!t) {
         return `Type "${fullName}" not found. Use search_api to find the correct name.`;
       }
 
-      const usages: string[] = [];
+      const usages = store?.usages(fullName) ?? [];
 
-      for (const other of typeDetails.values()) {
+      for (const other of typeDetails?.values() ?? []) {
         if (other.FullName === fullName) continue;
 
         for (const m of [...(other.Methods ?? []), ...(other.Constructors ?? [])]) {
@@ -235,10 +292,9 @@ export async function handleToolCall(
       }
 
       if (usages.length === 0 && t.BaseType) {
-        const subtypes = [...typeDetails.values()]
-          .filter((st) => st.BaseType === fullName)
-          .map((st) => `- **${st.FullName}** extends ${fullName}`);
-        usages.push(...subtypes);
+        const subtypes = store?.subtypes(fullName) ?? [...(typeDetails?.values() ?? [])]
+          .filter(st => st.BaseType === fullName).map(st => st.FullName);
+        usages.push(...subtypes.map(name => `- **${name}** extends ${fullName}`));
       }
 
       if (t.BaseType) {
@@ -252,24 +308,15 @@ export async function handleToolCall(
     }
 
     case "find_by_attribute": {
-      const index = loadIndex();
       const attr = args.attribute as string;
-      const matches = findByAttribute(attr, index);
-
-      const results: string[] = [];
-      let count = 0;
-      for (const m of matches) {
-        if (count > 50) {
-          results.push(`... and ${matches.length - 50} more`);
-          break;
-        }
-        const typeEntry = index.types[m.targetType];
-        const suffix = typeEntry?.Summary
-          ? ` — ${typeEntry.Summary.slice(0, 100)}`
-          : "";
-        results.push(`- **${m.id}** (${m.targetType})${suffix}`);
-        count++;
-      }
+      const store = currentSnapshot()?.store;
+      const index = store ? undefined : loadIndex();
+      const legacy = index ? findByAttribute(attr, index) : [];
+      const matches = store?.attributes(attr) ?? legacy.slice(0, 50).map(m => ({ ...m,
+        summary: index?.types[m.targetType]?.Summary, total: legacy.length }));
+      const results = matches.map(m => `- **${m.id}** (${m.targetType})${m.summary ? ` — ${m.summary.slice(0, 100)}` : ""}`);
+      const remaining = (matches[0]?.total ?? 0) - matches.length;
+      if (remaining > 0) results.push(`... and ${remaining} more`);
 
       if (results.length === 0) {
         return `No members found with attribute matching "${attr}".`;
@@ -279,6 +326,7 @@ export async function handleToolCall(
 
     case "get_examples": {
       const topic = (args.topic as string).toLowerCase();
+      if (!/^[a-z0-9_. -]+$/.test(topic) || topic === "." || topic === "..") return "Supply an example topic name.";
       const __dirname = dirname(fileURLToPath(import.meta.url));
       const examplesPath = resolve(__dirname, "../../examples");
 
@@ -295,23 +343,24 @@ export async function handleToolCall(
         const hint = available.length > 0 ? ` Available topics: ${available.join(", ")}.` : "";
         return `No examples found for "${topic}".${hint}`;
       }
-      return readFileSync(exampleFile, "utf-8");
+      return `Example provenance: curated examples, unmatched to installed build.\n\n${readFileSync(exampleFile, "utf-8")}`;
     }
 
     case "get_sbox_source": {
-      const url = args.url as string;
-      if (!url.includes("sbox.game")) {
+      const url = new URL(args.url as string);
+      if (url.protocol !== "https:" || url.hostname !== "sbox.game" || url.username || url.password || url.port) {
         return "This tool only works with sbox.game source URLs.";
       }
+      if (process.env.SBOX_KNOWLEDGE_OFFLINE === "1") return "Platform source requires a connection. Use get_managed_source for cached Git content.";
 
       const __dirname = dirname(fileURLToPath(import.meta.url));
       const rootDir = resolve(__dirname, "../..");
       const scriptPath = resolve(rootDir, "src/tools/scrape-sbox-source.ts");
-      const fileArg = args.file ? ` "${args.file}"` : "";
+      const fileArgs = args.file ? [String(args.file)] : [];
 
       try {
-        const result = execSync(
-          `npx tsx "${scriptPath}" "${url}"${fileArg}`,
+        const { stdout } = await exec(
+          process.execPath, ["--import", "tsx", scriptPath, url.href, ...fileArgs],
           {
             cwd: rootDir,
             encoding: "utf-8",
@@ -319,7 +368,7 @@ export async function handleToolCall(
             maxBuffer: 50 * 1024 * 1024,
           }
         );
-        return result;
+        return `Source provenance: sbox.game platform source, unmatched to installed build.\n\n${stdout}`;
       } catch (e: any) {
         return `Failed to scrape source: ${e.stderr || e.message}`;
       }
@@ -347,6 +396,7 @@ export async function handleToolCall(
         ...hits.map(
           (h, i) =>
             `${i + 1}. **${h.title}** — \`${h.heading}\` (${h.path})\n` +
+            `   ${sourceProvenance(h.source)}\n` +
             `   ${h.excerpt}`
         ),
       ];
@@ -360,7 +410,7 @@ export async function handleToolCall(
         return `Doc "${path}" not found. Use search_docs to find available docs.`;
       }
 
-      const out: string[] = [`# ${doc.title}`, `**Source:** ${doc.source}`, `**Category:** ${doc.category}`, `**Path:** ${doc.path}`, ""];
+      const out: string[] = [`# ${doc.title}`, `**Source:** ${sourceProvenance(doc.source)}`, `**Category:** ${doc.category}`, `**Path:** ${doc.path}`, ""];
       for (const section of doc.sections) {
         out.push(`## ${section.heading}`, "", section.content, "");
       }
@@ -403,6 +453,9 @@ function formatFullType(t: ApiType): string {
   }
 
   const meta: string[] = [];
+  if (t.Accessibility) meta.push(`Visibility: ${t.Accessibility}${t.ExternallyVisible ? "" : " (internal implementation)"}`);
+  if (t.Assembly === "Sandbox.Tools") meta.push("Editor-only reference assembly");
+  if (t.Obsolete) meta.push("Obsolete");
   if (t.BaseType) meta.push(`Base: \`${t.BaseType}\``);
   if (t.Assembly) meta.push(`Assembly: ${t.Assembly}`);
   if (t.Group) meta.push(`Group: ${t.Group}`);

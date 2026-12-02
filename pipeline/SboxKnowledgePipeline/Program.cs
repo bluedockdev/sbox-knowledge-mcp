@@ -6,6 +6,13 @@ using Facepunch.AssemblySchema;
 var schemaPageUrl = "https://sbox.game/api/schema";
 var outputDir = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "index");
 
+if (args is ["--snapshot", var inputFile, var targetDirectory, var sourceUrl])
+{
+    Directory.CreateDirectory(targetDirectory);
+    await BuildIndex(await File.ReadAllBytesAsync(inputFile), sourceUrl, targetDirectory);
+    return 0;
+}
+
 Directory.CreateDirectory(outputDir);
 
 using var http = new HttpClient();
@@ -102,8 +109,7 @@ static async Task BuildIndex(byte[] rawJson, string sourceUrl, string outputDir)
 
     if (schema == null)
     {
-        Console.Error.WriteLine("Failed to deserialize schema.");
-        return;
+        throw new InvalidDataException("Failed to deserialize schema.");
     }
 
     Console.WriteLine($"Rebuilding schema ({schema.Types.Count} types)...");

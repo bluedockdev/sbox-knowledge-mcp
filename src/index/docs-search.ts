@@ -3,33 +3,43 @@ import { existsSync, readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import type { DocsIndex, DocEntry } from "./schema.js";
+import { onlineDocsPaths } from "../knowledge/online.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 let cachedDocs: DocsIndex | null = null;
 let lunrIdx: lunr.Index | null = null;
 let docByPath = new Map<string, DocEntry>();
+let cacheKey = "";
 
 function docsPath(): string {
   return resolve(__dirname, "../../index", "docs.json");
 }
 
 function loadDocs(): DocsIndex {
-  if (cachedDocs) return cachedDocs;
-  const path = docsPath();
-  if (!existsSync(path)) {
+  const paths = [docsPath(), ...onlineDocsPaths()].filter(existsSync);
+  const key = paths.join("\0");
+  if (cachedDocs && key === cacheKey) return cachedDocs;
+  if (!paths.length) {
     throw new Error(
-      `Docs index not found at ${path}. Run 'npm run build-docs' after cloning sbox-docs.`
+      `Documentation index unavailable. Run refresh_knowledge or 'npm run build-docs' after cloning sbox-docs.`
     );
   }
-  cachedDocs = JSON.parse(readFileSync(path, "utf-8")) as DocsIndex;
-  docByPath = new Map(cachedDocs.docs.map((d) => [d.path, d]));
+  const indexes = paths.map(path => JSON.parse(readFileSync(path, "utf-8")) as DocsIndex);
+  const sources = new Map(indexes.flatMap(index => index.sources.map(source => [source.name, source] as const)));
+  const replaced = new Set(indexes.slice(paths[0] === docsPath() ? 1 : 0).flatMap(index => index.sources.map(source => source.name)));
+  const docs = indexes.flatMap((index, i) => i === 0 && paths[0] === docsPath() ? index.docs.filter(doc => !replaced.has(doc.source)) : index.docs);
+  cachedDocs = { version: indexes[0].version, builtAt: indexes.at(-1)!.builtAt, sources: [...sources.values()], docs,
+    docCount: docs.length, sectionCount: docs.reduce((total, doc) => total + doc.sections.length, 0) };
+  docByPath = new Map(docs.map(d => [d.path, d]));
+  cacheKey = key;
+  lunrIdx = null;
   return cachedDocs;
 }
 
 function buildLunr(): lunr.Index {
-  if (lunrIdx) return lunrIdx;
   const docs = loadDocs();
+  if (lunrIdx) return lunrIdx;
 
   const builder = new lunr.Builder();
   builder.ref("id");

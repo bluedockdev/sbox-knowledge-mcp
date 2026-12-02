@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>s&amp;box API Reference</title>
+  <link rel="stylesheet" href="/reference.css">
+  <script type="module" src="/reference.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="s&amp;box API reference home"><span class="brand-mark">API</span><span>s&amp;box <strong>Reference</strong></span></a>
+    <nav aria-label="Reference views">
+      <a id="browse-tab" href="/">Browse</a>
+      <a id="compare-tab" href="/?view=compare">Compare builds</a>
+    </nav>
+    <span id="index-status" class="status" role="status">Loading index…</span>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="API search">
+      <div class="controls">
+        <label for="build">Engine build</label>
+        <select id="build" name="build"></select>
+        <form id="search" role="search">
+          <label for="query">Find a symbol</label>
+          <div class="search-row"><input id="query" name="q" type="search" placeholder="Rigidbody" maxlength="240"><button aria-label="Submit search">Search</button></div>
+          <label class="quiet" for="kind">Result kind</label>
+          <select id="kind" name="kind"><option value="type">Types</option><option value="method">Methods</option><option value="property">Properties</option><option value="field">Fields</option></select>
+        </form>
+      </div>
+      <section class="results" aria-labelledby="result-title">
+        <h2 id="result-title">Symbols</h2>
+        <ul id="results"></ul>
+      </section>
+    </aside>
+    <div class="content">
+      <section id="compare-controls" class="compare-controls" hidden aria-label="Builds to compare">
+        <label for="from">Base build<select id="from"></select></label>
+        <label for="to">Compare with<select id="to"></select></label>
+      </section>
+      <div id="detail" aria-live="polite"></div>
+      <p id="notice" class="notice" role="status" hidden></p>
+    </div>
+  </main>
+</body>
+</html>
