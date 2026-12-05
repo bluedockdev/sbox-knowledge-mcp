@@ -1,0 +1,50 @@
+name: PR Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      require_live_index:
+        description: "Fail if live index/ (or SBOX_INDEX_DIR) is missing"
+        type: boolean
+        default: false
+      run_llm_eval:
+        description: "Run optional LLM prompt evaluation (requires provider API key/base URL)"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    name: Build & MCP Test Suite
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck src and tests
+        run: npm run typecheck
+
+      - name: Run MCP unit, protocol, and golden query tests
+        run: npm run test:ci
+        env:
+          SBOX_INDEX_DIR: ${{ vars.SBOX_INDEX_DIR }}
+          SBOX_REQUIRE_LIVE_INDEX: ${{ inputs.require_live_index && '1' || '' }}
+
+      - name: Run optional LLM prompt evaluation
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_llm_eval }}
+        run: npm run test:llm -- --out llm-eval-report.json
+        env:
+          SBOX_INDEX_DIR: ${{ vars.SBOX_INDEX_DIR }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

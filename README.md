@@ -248,6 +248,8 @@ Useful npm scripts:
 - `npm run build` — compile TypeScript to `dist/`
 - `npm run pipeline` — check for a new `api.json` and rebuild the API index if updated
 - `npm run build-docs` — rebuild `index/docs.json`
+- `npm test` — build and run the MCP unit, STDIO, HTTP, and live-index test suite (see [tests/README.md](tests/README.md))
+- `npm run test:llm` — run optional natural-language prompt evaluations through an LLM wired to the STDIO MCP server
 
 ---
 

@@ -11,7 +11,16 @@ let lunrIdx: lunr.Index | null = null;
 let docByPath = new Map<string, DocEntry>();
 
 function docsPath(): string {
-  return resolve(__dirname, "../../index", "docs.json");
+  const dir = process.env.SBOX_INDEX_DIR
+    ? resolve(process.env.SBOX_INDEX_DIR)
+    : resolve(__dirname, "../../index");
+  return resolve(dir, "docs.json");
+}
+
+export function resetDocsCache(): void {
+  cachedDocs = null;
+  lunrIdx = null;
+  docByPath = new Map();
 }
 
 function loadDocs(): DocsIndex {

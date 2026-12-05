@@ -1,0 +1,27 @@
+[
+  {
+    "id": "networked-gameobject",
+    "prompt": "In s&box, how do I create and spawn a networked GameObject via code, and what should I call if I add components afterward?",
+    "expectedToolsAny": ["search_docs", "get_doc", "search_api", "get_type"],
+    "expectedAnswerContains": ["GameObject", "NetworkSpawn"],
+    "expectedAnswerContainsAny": ["Network.Refresh", "Refresh"]
+  },
+  {
+    "id": "scene-base-class",
+    "prompt": "What is the exact base class of Sandbox.Scene in s&box? Check the API schema.",
+    "expectedToolsAny": ["get_type", "search_api"],
+    "expectedAnswerContains": ["GameObject"]
+  },
+  {
+    "id": "physics-tracing",
+    "prompt": "How do I perform a ray trace in s&box physics? Use the s&box docs to answer.",
+    "expectedToolsAny": ["search_docs", "get_doc"],
+    "expectedAnswerContains": ["Trace"]
+  },
+  {
+    "id": "example-repos",
+    "prompt": "List at least two public Facepunch s&box example repositories from the knowledge server.",
+    "expectedToolsAny": ["get_examples"],
+    "expectedAnswerContains": ["Facepunch", "sbox-"]
+  }
+]

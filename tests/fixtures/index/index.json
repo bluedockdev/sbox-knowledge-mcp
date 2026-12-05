@@ -1,0 +1,253 @@
+{
+  "version": "1.0.0-fixture",
+  "builtAt": "2026-12-03T00:00:00.000Z",
+  "sourceUrl": "https://sbox.game/api/schema",
+  "typeCount": 9,
+  "memberCount": 14,
+  "types": {
+    "Sandbox.GameObject": {
+      "FullName": "Sandbox.GameObject",
+      "Name": "GameObject",
+      "Namespace": "Sandbox",
+      "Summary": "An object in the scene hierarchy that holds components and can be network-spawned across connected clients.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Scene",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.Scene": {
+      "FullName": "Sandbox.Scene",
+      "Name": "Scene",
+      "Namespace": "Sandbox",
+      "BaseType": "Sandbox.GameObject",
+      "Summary": "The root scene container holding all GameObjects, physics, and rendering worlds.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Scene",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.Component": {
+      "FullName": "Sandbox.Component",
+      "Name": "Component",
+      "Namespace": "Sandbox",
+      "Summary": "Base class for modular behaviors attached to a GameObject.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Scene",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.DamageInfo": {
+      "FullName": "Sandbox.DamageInfo",
+      "Name": "DamageInfo",
+      "Namespace": "Sandbox",
+      "Summary": "Describes damage dealt to an object, including damage amount, attacker, and hit position.",
+      "IsClass": false,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": true,
+      "Group": "Gameplay",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.IDamageable": {
+      "FullName": "Sandbox.IDamageable",
+      "Name": "IDamageable",
+      "Namespace": "Sandbox",
+      "Summary": "Interface implemented by components that can receive damage.",
+      "IsClass": false,
+      "IsInterface": true,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Gameplay",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.Connection": {
+      "FullName": "Sandbox.Connection",
+      "Name": "Connection",
+      "Namespace": "Sandbox",
+      "Summary": "Represents a connected client or host in a multiplayer session.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Networking",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.ModelRenderer": {
+      "FullName": "Sandbox.ModelRenderer",
+      "Name": "ModelRenderer",
+      "Namespace": "Sandbox",
+      "BaseType": "Sandbox.Renderer",
+      "Summary": "Renders a 3D Model on a GameObject.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Rendering",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.UI.Panel": {
+      "FullName": "Sandbox.UI.Panel",
+      "Name": "Panel",
+      "Namespace": "Sandbox.UI",
+      "Summary": "Base UI panel element used by Razor panels and HUD hierarchies.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "UI",
+      "Assembly": "Sandbox.Engine"
+    },
+    "Sandbox.Rpc": {
+      "FullName": "Sandbox.Rpc",
+      "Name": "Rpc",
+      "Namespace": "Sandbox",
+      "Summary": "Remote procedure call attributes and caller metadata for networked methods.",
+      "IsClass": true,
+      "IsInterface": false,
+      "IsEnum": false,
+      "IsStruct": false,
+      "Group": "Networking",
+      "Assembly": "Sandbox.Engine"
+    }
+  },
+  "searchIndex": [
+    {
+      "id": "Sandbox.GameObject",
+      "kind": "type",
+      "tokens": ["sandbox", "gameobject", "scene", "network", "spawn"]
+    },
+    {
+      "id": "Sandbox.GameObject.NetworkSpawn",
+      "kind": "method",
+      "tokens": ["sandbox", "gameobject", "networkspawn", "network", "spawn"]
+    },
+    {
+      "id": "Sandbox.GameObject.Name",
+      "kind": "property",
+      "tokens": ["sandbox", "gameobject", "name"]
+    },
+    {
+      "id": "Sandbox.GameObject.WorldPosition",
+      "kind": "property",
+      "tokens": ["sandbox", "gameobject", "worldposition", "position"]
+    },
+    {
+      "id": "Sandbox.Scene",
+      "kind": "type",
+      "tokens": ["sandbox", "scene", "gameobject", "world"]
+    },
+    {
+      "id": "Sandbox.Scene.CreateObject",
+      "kind": "method",
+      "tokens": ["sandbox", "scene", "createobject", "create"]
+    },
+    {
+      "id": "Sandbox.Component",
+      "kind": "type",
+      "tokens": ["sandbox", "component", "gameobject", "behavior"]
+    },
+    {
+      "id": "Sandbox.Component.GameObject",
+      "kind": "property",
+      "tokens": ["sandbox", "component", "gameobject"]
+    },
+    {
+      "id": "Sandbox.Component.BroadcastEvent",
+      "kind": "method",
+      "tokens": ["sandbox", "component", "broadcastevent", "rpc"]
+    },
+    {
+      "id": "Sandbox.DamageInfo",
+      "kind": "type",
+      "tokens": ["sandbox", "damageinfo", "damage", "attacker"]
+    },
+    {
+      "id": "Sandbox.DamageInfo.Damage",
+      "kind": "property",
+      "tokens": ["sandbox", "damageinfo", "damage"]
+    },
+    {
+      "id": "Sandbox.DamageInfo.Attacker",
+      "kind": "property",
+      "tokens": ["sandbox", "damageinfo", "attacker"]
+    },
+    {
+      "id": "Sandbox.DamageInfo.Position",
+      "kind": "property",
+      "tokens": ["sandbox", "damageinfo", "position"]
+    },
+    {
+      "id": "Sandbox.IDamageable",
+      "kind": "type",
+      "tokens": ["sandbox", "idamageable", "damage"]
+    },
+    {
+      "id": "Sandbox.IDamageable.OnDamage",
+      "kind": "method",
+      "tokens": ["sandbox", "idamageable", "ondamage", "damage"]
+    },
+    {
+      "id": "Sandbox.Connection",
+      "kind": "type",
+      "tokens": ["sandbox", "connection", "client", "host", "network"]
+    },
+    {
+      "id": "Sandbox.Connection.DisplayName",
+      "kind": "property",
+      "tokens": ["sandbox", "connection", "displayname"]
+    },
+    {
+      "id": "Sandbox.Connection.IsHost",
+      "kind": "property",
+      "tokens": ["sandbox", "connection", "ishost"]
+    },
+    {
+      "id": "Sandbox.ModelRenderer",
+      "kind": "type",
+      "tokens": ["sandbox", "modelrenderer", "model", "renderer"]
+    },
+    {
+      "id": "Sandbox.ModelRenderer.Model",
+      "kind": "property",
+      "tokens": ["sandbox", "modelrenderer", "model"]
+    },
+    {
+      "id": "Sandbox.UI.Panel",
+      "kind": "type",
+      "tokens": ["sandbox", "ui", "panel", "razor", "hud"]
+    },
+    {
+      "id": "Sandbox.UI.Panel.Delete",
+      "kind": "method",
+      "tokens": ["sandbox", "ui", "panel", "delete"]
+    },
+    {
+      "id": "Sandbox.Rpc",
+      "kind": "type",
+      "tokens": ["sandbox", "rpc", "network", "broadcast"]
+    }
+  ],
+  "attributeIndex": [
+    {
+      "id": "Sandbox.GameObject.NetworkSpawn",
+      "attribute": "Sandbox.Rpc.BroadcastAttribute",
+      "targetType": "Sandbox.GameObject"
+    },
+    {
+      "id": "Sandbox.Component.BroadcastEvent",
+      "attribute": "Sandbox.Rpc.HostAttribute",
+      "targetType": "Sandbox.Component"
+    },
+    {
+      "id": "Sandbox.ModelRenderer.Model",
+      "attribute": "Sandbox.PropertyAttribute",
+      "targetType": "Sandbox.ModelRenderer"
+    }
+  ]
+}

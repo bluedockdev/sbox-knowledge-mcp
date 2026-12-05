@@ -1,0 +1,348 @@
+[
+  {
+    "id": "network-spawn-workflow",
+    "prompt": "In the s&box engine, how would I create a new networked game object via code?",
+    "tags": ["docs", "api", "networking"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "search_docs",
+        "args": {
+          "query": "NetworkSpawn create networked game object",
+          "limit": 5
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["networked-objects.md", "Networked Objects"]
+        }
+      },
+      {
+        "tool": "search_api",
+        "args": {
+          "query": "NetworkSpawn",
+          "kind": "method",
+          "semantic": false
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["## Members", "Sandbox.GameObject.NetworkSpawn"]
+        }
+      },
+      {
+        "tool": "get_doc",
+        "args": {
+          "path": "sbox-docs/networking/networked-objects.md"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["NetworkSpawn", "Network.Refresh"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "damage-info-lookup",
+    "prompt": "Look up DamageInfo and where it is used across the s&box API",
+    "tags": ["api", "usages"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "search_api",
+        "args": {
+          "query": "DamageInfo",
+          "kind": "type",
+          "semantic": false
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["## Types", "Sandbox.DamageInfo"]
+        }
+      },
+      {
+        "tool": "get_type",
+        "args": {
+          "fullName": "Sandbox.DamageInfo"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["# Sandbox.DamageInfo", "## Properties", "Damage", "Attacker"]
+        }
+      },
+      {
+        "tool": "find_usages",
+        "args": {
+          "fullName": "Sandbox.DamageInfo"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["## Usages of Sandbox.DamageInfo", "OnDamage"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "scene-and-component-hierarchy",
+    "prompt": "Inspect Scene and Component types and base inheritance",
+    "tags": ["api", "types"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "get_type",
+        "args": {
+          "fullName": "Sandbox.Scene"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["# Sandbox.Scene (class)", "Base: `Sandbox.GameObject`", "CreateObject"]
+        }
+      },
+      {
+        "tool": "get_type",
+        "args": {
+          "fullName": "Sandbox.Component"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["# Sandbox.Component (class)", "GameObject"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "attribute-discovery",
+    "prompt": "Find members decorated with Rpc and Property attributes",
+    "tags": ["api", "attributes"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "find_by_attribute",
+        "args": {
+          "attribute": "Rpc"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["## Members with `Rpc`", "Sandbox."]
+        }
+      },
+      {
+        "tool": "find_by_attribute",
+        "args": {
+          "attribute": "Property"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["## Members with `Property`", "Sandbox."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui-panel-discovery",
+    "prompt": "Find UI Panel API and Razor panels documentation",
+    "tags": ["api", "docs", "ui"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "search_api",
+        "args": {
+          "query": "Panel",
+          "kind": "type",
+          "semantic": false
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["Sandbox.UI.Panel"]
+        }
+      },
+      {
+        "tool": "search_docs",
+        "args": {
+          "query": "razor panels",
+          "category": "ui",
+          "limit": 5
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["sbox-docs/ui/razor-panels/index.md"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "shaders-source-filtering",
+    "prompt": "Search shader docs filtered by source='shaders'",
+    "tags": ["docs", "shaders", "filters"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "search_docs",
+        "args": {
+          "query": "functions",
+          "source": "shaders",
+          "limit": 5
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["shaders/"],
+          "notContains": ["sbox-docs/"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "physics-tracing-bare-doc-path",
+    "prompt": "Search physics tracing docs and retrieve page by bare path",
+    "tags": ["docs", "physics"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "search_docs",
+        "args": {
+          "query": "tracing",
+          "category": "physics",
+          "limit": 5
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["sbox-docs/physics/tracing.md"]
+        }
+      },
+      {
+        "tool": "get_doc",
+        "args": {
+          "path": "physics/tracing"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["# Tracing", "**Category:** physics", "Trace"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "examples-and-repos",
+    "prompt": "List public s&box example repositories and retrieve the Pawn example",
+    "tags": ["examples"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "get_examples",
+        "args": {
+          "topic": "repos"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["https://github.com/Facepunch/", "sbox-"]
+        }
+      },
+      {
+        "tool": "get_examples",
+        "args": {
+          "topic": "pawn"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["MyPawn : Pawn", "Simulate"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "graceful-error-and-not-found",
+    "prompt": "Handle unknown types, missing docs, unknown example topics, and invalid source URLs cleanly",
+    "tags": ["error-handling"],
+    "scope": "both",
+    "steps": [
+      {
+        "tool": "get_type",
+        "args": {
+          "fullName": "Sandbox.DefinitelyDoesNotExistType"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["not found", "search_api"]
+        }
+      },
+      {
+        "tool": "get_doc",
+        "args": {
+          "path": "nonexistent/page-does-not-exist"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["not found", "search_docs"]
+        }
+      },
+      {
+        "tool": "get_examples",
+        "args": {
+          "topic": "definitely-nonexistent-topic"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["No examples found", "Available topics:"]
+        }
+      },
+      {
+        "tool": "get_sbox_source",
+        "args": {
+          "url": "https://example.com/not-sbox"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["only works with sbox.game"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "live-model-renderer-and-connection",
+    "prompt": "Verify rich live API details for ModelRenderer, Connection, and RPC docs",
+    "tags": ["live", "api", "docs"],
+    "scope": "live-only",
+    "steps": [
+      {
+        "tool": "get_type",
+        "args": {
+          "fullName": "Sandbox.ModelRenderer"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["# Sandbox.ModelRenderer", "Base: `Sandbox.Renderer`", "Model"]
+        }
+      },
+      {
+        "tool": "get_type",
+        "args": {
+          "fullName": "Sandbox.Connection"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["# Sandbox.Connection", "DisplayName", "IsHost"]
+        }
+      },
+      {
+        "tool": "find_usages",
+        "args": {
+          "fullName": "Sandbox.Connection"
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["## Usages of Sandbox.Connection", "NetworkSpawn"]
+        }
+      },
+      {
+        "tool": "search_docs",
+        "args": {
+          "query": "RPC",
+          "category": "networking",
+          "limit": 5
+        },
+        "expect": {
+          "isError": false,
+          "contains": ["sbox-docs/networking/"]
+        }
+      }
+    ]
+  }
+]

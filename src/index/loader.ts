@@ -4,15 +4,26 @@ import { fileURLToPath } from "url";
 import type { ApiIndex, ApiType, TypeIndexEntry } from "./schema.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const INDEX_DIR = resolve(__dirname, "../../index");
+
+export function getIndexDir(): string {
+  return process.env.SBOX_INDEX_DIR
+    ? resolve(process.env.SBOX_INDEX_DIR)
+    : resolve(__dirname, "../../index");
+}
 
 let cachedIndex: ApiIndex | null = null;
 let cachedTypes: ApiType[] | null = null;
 let cachedTypeDetails: Map<string, ApiType> | null = null;
 
+export function resetIndexCache(): void {
+  cachedIndex = null;
+  cachedTypes = null;
+  cachedTypeDetails = null;
+}
+
 export function loadIndex(): ApiIndex {
   if (cachedIndex) return cachedIndex;
-  const path = resolve(INDEX_DIR, "index.json");
+  const path = resolve(getIndexDir(), "index.json");
   if (!existsSync(path)) {
     throw new Error(
       `Index not found at ${path}. Run the pipeline first: ` +
@@ -25,7 +36,7 @@ export function loadIndex(): ApiIndex {
 
 export function loadTypes(): ApiType[] {
   if (cachedTypes) return cachedTypes;
-  const path = resolve(INDEX_DIR, "types.json");
+  const path = resolve(getIndexDir(), "types.json");
   if (!existsSync(path)) {
     throw new Error(
       `Types not found at ${path}. Run the pipeline first.`

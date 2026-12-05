@@ -6,7 +6,9 @@ import { createMcpServer, printTools, SERVER_NAME, SERVER_VERSION } from "./serv
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, "..");
-const INDEX_DIR = resolve(ROOT_DIR, "index");
+const INDEX_DIR = process.env.SBOX_INDEX_DIR
+  ? resolve(process.env.SBOX_INDEX_DIR)
+  : resolve(ROOT_DIR, "index");
 const hasIndex = existsSync(resolve(INDEX_DIR, "index.json")) &&
   existsSync(resolve(INDEX_DIR, "types.json"));
 const hasDocs = existsSync(resolve(INDEX_DIR, "docs.json"));

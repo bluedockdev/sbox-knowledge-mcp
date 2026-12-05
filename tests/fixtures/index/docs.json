@@ -1,0 +1,80 @@
+{
+  "version": "1.0.0-fixture",
+  "builtAt": "2026-12-03T00:00:00.000Z",
+  "sources": [
+    {
+      "name": "sbox-docs",
+      "url": "https://github.com/Facepunch/sbox-docs",
+      "subdir": "docs"
+    },
+    {
+      "name": "shaders",
+      "url": "https://github.com/wheatleymf/shaders",
+      "subdir": "categories"
+    }
+  ],
+  "docCount": 4,
+  "sectionCount": 7,
+  "docs": [
+    {
+      "id": "sbox-docs/networking/networked-objects",
+      "title": "Networked Objects",
+      "category": "networking",
+      "source": "sbox-docs",
+      "path": "sbox-docs/networking/networked-objects.md",
+      "sections": [
+        {
+          "heading": "Instantiating a Networked Object",
+          "content": "Create a GameObject using Scene.CreateObject() or clone a prefab, add all components and children first, then call go.NetworkSpawn() so connected clients receive the full networked game object."
+        },
+        {
+          "heading": "Refreshing a Networked Object",
+          "content": "If you add, remove, enable, or disable components after spawning, call go.Network.Refresh() to synchronize the hierarchy."
+        },
+        {
+          "heading": "Ownership",
+          "content": "Pass a Connection to NetworkSpawn(connection) to assign ownership to a specific client."
+        }
+      ]
+    },
+    {
+      "id": "sbox-docs/physics/tracing",
+      "title": "Tracing",
+      "category": "physics",
+      "source": "sbox-docs",
+      "path": "sbox-docs/physics/tracing.md",
+      "sections": [
+        {
+          "heading": "Ray Traces",
+          "content": "Use Scene.Trace.Ray( startPos, endPos ).Run() to perform physics ray tracing against colliders and hitboxes in the scene."
+        }
+      ]
+    },
+    {
+      "id": "sbox-docs/ui/razor-panels/index",
+      "title": "Razor Panels",
+      "category": "ui",
+      "source": "sbox-docs",
+      "path": "sbox-docs/ui/razor-panels/index.md",
+      "sections": [
+        {
+          "heading": "Creating Razor Panels",
+          "content": "Razor panels compile to C# classes inheriting from Sandbox.UI.Panel and attach to a ScreenPanel component."
+        }
+      ]
+    },
+    {
+      "id": "shaders/categories/functions",
+      "title": "Common Functions",
+      "category": "references",
+      "source": "shaders",
+      "path": "shaders/categories/functions.html",
+      "sections": [
+        {
+          "heading": "Common HLSL Functions",
+          "content": "Reference of HLSL math and sampling functions commonly used in s&box shaders such as lerp, saturate, and Tex2DS."
+        }
+      ]
+    }
+  ]
+}

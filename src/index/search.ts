@@ -8,6 +8,10 @@ env.allowRemoteModels = true;
 let lunrIdx: lunr.Index | null = null;
 let embedder: any = null;
 
+export function resetSearchCache(): void {
+  lunrIdx = null;
+}
+
 function buildLunrIndex(index: ApiIndex): lunr.Index {
   const builder = new lunr.Builder();
   builder.ref("id");
@@ -107,7 +111,8 @@ export async function search(
   const li = getLunrIndex(index);
   const kind = options?.kind;
   const limit = options?.limit ?? 20;
-  const useSemantic = options?.semantic !== false;
+  const useSemantic =
+    options?.semantic !== false && process.env.SBOX_DISABLE_SEMANTIC !== "1";
 
   // Pass 1: lunr keyword search
   const lunrResults = li.search(query);

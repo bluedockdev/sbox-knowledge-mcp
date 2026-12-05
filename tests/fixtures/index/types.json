@@ -1,0 +1,532 @@
+[
+  {
+    "FullName": "Sandbox.GameObject",
+    "Name": "GameObject",
+    "Namespace": "Sandbox",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Scene",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "An object in the scene hierarchy that holds components and can be network-spawned across connected clients."
+    },
+    "Attributes": [],
+    "Methods": [
+      {
+        "FullName": "Sandbox.GameObject.NetworkSpawn",
+        "Name": "NetworkSpawn",
+        "ReturnType": "System.Boolean",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.GameObject",
+        "Documentation": {
+          "Summary": "Spawn this GameObject over the network so all connected clients receive it."
+        },
+        "Attributes": [],
+        "Parameters": []
+      },
+      {
+        "FullName": "Sandbox.GameObject.NetworkSpawn",
+        "Name": "NetworkSpawn",
+        "ReturnType": "System.Boolean",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.GameObject",
+        "Documentation": {
+          "Summary": "Spawn this GameObject over the network and assign ownership to the given connection."
+        },
+        "Attributes": [],
+        "Parameters": [
+          {
+            "Name": "owner",
+            "Type": "Sandbox.Connection"
+          }
+        ]
+      }
+    ],
+    "Constructors": [],
+    "Properties": [
+      {
+        "FullName": "Sandbox.GameObject.Name",
+        "Name": "Name",
+        "ReturnType": "System.String",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.GameObject",
+        "Documentation": {
+          "Summary": "Display name of this GameObject."
+        },
+        "Attributes": []
+      },
+      {
+        "FullName": "Sandbox.GameObject.WorldPosition",
+        "Name": "WorldPosition",
+        "ReturnType": "Vector3",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.GameObject",
+        "Documentation": {
+          "Summary": "Position of this GameObject in world coordinates."
+        },
+        "Attributes": []
+      }
+    ],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.Scene",
+    "Name": "Scene",
+    "Namespace": "Sandbox",
+    "BaseType": "Sandbox.GameObject",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Scene",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "The root scene container holding all GameObjects, physics, and rendering worlds."
+    },
+    "Attributes": [],
+    "Methods": [
+      {
+        "FullName": "Sandbox.Scene.CreateObject",
+        "Name": "CreateObject",
+        "ReturnType": "Sandbox.GameObject",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.Scene",
+        "Documentation": {
+          "Summary": "Create a new empty GameObject inside this scene."
+        },
+        "Attributes": [],
+        "Parameters": [
+          {
+            "Name": "enabled",
+            "Type": "System.Boolean",
+            "Default": "true"
+          }
+        ]
+      }
+    ],
+    "Constructors": [],
+    "Properties": [],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.Component",
+    "Name": "Component",
+    "Namespace": "Sandbox",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": true,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Scene",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Base class for modular behaviors attached to a GameObject."
+    },
+    "Attributes": [],
+    "Methods": [
+      {
+        "FullName": "Sandbox.Component.OnUpdate",
+        "Name": "OnUpdate",
+        "ReturnType": "System.Void",
+        "IsPublic": false,
+        "IsProtected": true,
+        "IsStatic": false,
+        "IsVirtual": true,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.Component",
+        "Documentation": {
+          "Summary": "Called every frame while this component is enabled."
+        },
+        "Attributes": [],
+        "Parameters": []
+      },
+      {
+        "FullName": "Sandbox.Component.BroadcastEvent",
+        "Name": "BroadcastEvent",
+        "ReturnType": "System.Void",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.Component",
+        "Documentation": {
+          "Summary": "Example networked host RPC helper."
+        },
+        "Attributes": [
+          {
+            "FullName": "Sandbox.Rpc.HostAttribute"
+          }
+        ],
+        "Parameters": []
+      }
+    ],
+    "Constructors": [],
+    "Properties": [
+      {
+        "FullName": "Sandbox.Component.GameObject",
+        "Name": "GameObject",
+        "ReturnType": "Sandbox.GameObject",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.Component",
+        "Documentation": {
+          "Summary": "The GameObject that owns this component."
+        },
+        "Attributes": []
+      }
+    ],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.DamageInfo",
+    "Name": "DamageInfo",
+    "Namespace": "Sandbox",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": false,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": true,
+    "IsEnum": false,
+    "IsValueType": true,
+    "Group": "Gameplay",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Describes damage dealt to an object, including damage amount, attacker, and hit position."
+    },
+    "Attributes": [],
+    "Methods": [],
+    "Constructors": [
+      {
+        "FullName": "Sandbox.DamageInfo..ctor",
+        "Name": "DamageInfo",
+        "IsPublic": true,
+        "IsStatic": false,
+        "DeclaringType": "Sandbox.DamageInfo",
+        "Parameters": [
+          {
+            "Name": "damage",
+            "Type": "System.Single"
+          },
+          {
+            "Name": "attacker",
+            "Type": "Sandbox.GameObject"
+          }
+        ]
+      }
+    ],
+    "Properties": [
+      {
+        "FullName": "Sandbox.DamageInfo.Damage",
+        "Name": "Damage",
+        "ReturnType": "System.Single",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.DamageInfo",
+        "Documentation": {
+          "Summary": "Amount of damage to apply."
+        },
+        "Attributes": []
+      },
+      {
+        "FullName": "Sandbox.DamageInfo.Attacker",
+        "Name": "Attacker",
+        "ReturnType": "Sandbox.GameObject",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.DamageInfo",
+        "Documentation": {
+          "Summary": "The GameObject responsible for dealing the damage."
+        },
+        "Attributes": []
+      },
+      {
+        "FullName": "Sandbox.DamageInfo.Position",
+        "Name": "Position",
+        "ReturnType": "Vector3",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.DamageInfo",
+        "Documentation": {
+          "Summary": "World position where the damage occurred."
+        },
+        "Attributes": []
+      }
+    ],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.IDamageable",
+    "Name": "IDamageable",
+    "Namespace": "Sandbox",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": false,
+    "IsInterface": true,
+    "IsAbstract": true,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Gameplay",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Interface implemented by components that can receive damage."
+    },
+    "Attributes": [],
+    "Methods": [
+      {
+        "FullName": "Sandbox.IDamageable.OnDamage",
+        "Name": "OnDamage",
+        "ReturnType": "System.Void",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": true,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.IDamageable",
+        "Documentation": {
+          "Summary": "Called when damage is inflicted on this object."
+        },
+        "Attributes": [],
+        "Parameters": [
+          {
+            "Name": "damage",
+            "Type": "Sandbox.DamageInfo"
+          }
+        ]
+      }
+    ],
+    "Constructors": [],
+    "Properties": [],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.Connection",
+    "Name": "Connection",
+    "Namespace": "Sandbox",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Networking",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Represents a connected client or host in a multiplayer session."
+    },
+    "Attributes": [],
+    "Methods": [],
+    "Constructors": [],
+    "Properties": [
+      {
+        "FullName": "Sandbox.Connection.DisplayName",
+        "Name": "DisplayName",
+        "ReturnType": "System.String",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.Connection",
+        "Documentation": {
+          "Summary": "Player display name for this network connection."
+        },
+        "Attributes": []
+      },
+      {
+        "FullName": "Sandbox.Connection.IsHost",
+        "Name": "IsHost",
+        "ReturnType": "System.Boolean",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.Connection",
+        "Documentation": {
+          "Summary": "Whether this connection is the session host."
+        },
+        "Attributes": []
+      }
+    ],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.ModelRenderer",
+    "Name": "ModelRenderer",
+    "Namespace": "Sandbox",
+    "BaseType": "Sandbox.Renderer",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Rendering",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Renders a 3D Model on a GameObject."
+    },
+    "Attributes": [],
+    "Methods": [],
+    "Constructors": [],
+    "Properties": [
+      {
+        "FullName": "Sandbox.ModelRenderer.Model",
+        "Name": "Model",
+        "ReturnType": "Sandbox.Model",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "DeclaringType": "Sandbox.ModelRenderer",
+        "Documentation": {
+          "Summary": "The model asset rendered by this component."
+        },
+        "Attributes": [
+          {
+            "FullName": "Sandbox.PropertyAttribute"
+          }
+        ]
+      }
+    ],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.UI.Panel",
+    "Name": "Panel",
+    "Namespace": "Sandbox.UI",
+    "IsPublic": true,
+    "IsStatic": false,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "UI",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Base UI panel element used by Razor panels and HUD hierarchies."
+    },
+    "Attributes": [],
+    "Methods": [
+      {
+        "FullName": "Sandbox.UI.Panel.Delete",
+        "Name": "Delete",
+        "ReturnType": "System.Void",
+        "IsPublic": true,
+        "IsProtected": false,
+        "IsStatic": false,
+        "IsVirtual": false,
+        "IsOverride": false,
+        "IsExtension": false,
+        "DeclaringType": "Sandbox.UI.Panel",
+        "Documentation": {
+          "Summary": "Remove this panel from the UI tree."
+        },
+        "Attributes": [],
+        "Parameters": [
+          {
+            "Name": "immediate",
+            "Type": "System.Boolean",
+            "Default": "false"
+          }
+        ]
+      }
+    ],
+    "Constructors": [],
+    "Properties": [],
+    "Fields": []
+  },
+  {
+    "FullName": "Sandbox.Rpc",
+    "Name": "Rpc",
+    "Namespace": "Sandbox",
+    "IsPublic": true,
+    "IsStatic": true,
+    "IsAttribute": false,
+    "IsClass": true,
+    "IsInterface": false,
+    "IsAbstract": false,
+    "IsSealed": false,
+    "IsEnum": false,
+    "IsValueType": false,
+    "Group": "Networking",
+    "Assembly": "Sandbox.Engine",
+    "Documentation": {
+      "Summary": "Remote procedure call attributes and caller metadata for networked methods."
+    },
+    "Attributes": [],
+    "Methods": [],
+    "Constructors": [],
+    "Properties": [],
+    "Fields": []
+  }
+]

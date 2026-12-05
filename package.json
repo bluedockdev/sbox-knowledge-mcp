@@ -21,7 +21,13 @@
     "setup:skip-repos": "node scripts/run-with-fallback.mjs setup --skip-repos",
     "setup:skip-docs": "node scripts/run-with-fallback.mjs setup --skip-docs",
     "build-docs": "tsx src/docs/build-docs-index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "node scripts/run-tests.mjs all",
+    "test:unit": "node scripts/run-tests.mjs unit",
+    "test:protocol": "node scripts/run-tests.mjs protocol",
+    "test:live": "node scripts/run-tests.mjs live",
+    "test:ci": "node scripts/run-tests.mjs ci",
+    "test:llm": "node --import tsx tests/llm-eval.ts"
   },
   "repository": {
     "type": "git",
